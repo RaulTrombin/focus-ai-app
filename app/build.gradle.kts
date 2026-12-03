@@ -17,6 +17,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Local API on the Mac, reached through `adb reverse` (see adbReverseApi below).
+        // Works on the emulator and on a USB-connected phone.
+        buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8000\"")
     }
 
     buildTypes {
@@ -33,8 +37,19 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
+
+// Forwards the device's port 8000 to the API running on this machine, before every debug build.
+// Ignored when no device is connected.
+val adbReverseApi = tasks.register<Exec>("adbReverseApi") {
+    description = "Runs `adb reverse tcp:8000 tcp:8000` so the app can reach the local API."
+    executable = androidComponents.sdkComponents.adb.get().asFile.absolutePath
+    args("reverse", "tcp:8000", "tcp:8000")
+    isIgnoreExitValue = true
+}
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(adbReverseApi) }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
