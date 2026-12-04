@@ -35,6 +35,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
+import com.novaera.focusia.ui.components.LocalNetworkPermissionGate
 import com.novaera.focusia.ui.home.TodayTasks
 import com.novaera.focusia.ui.home.WeatherCard
 import com.novaera.focusia.ui.home.WeatherState
@@ -55,13 +56,16 @@ class IndexActivity : ComponentActivity() {
         )
         setContent {
             FocusIATheme {
-                LocationPermissionEffect(onResult = weatherViewModel::start)
-                val weatherState by weatherViewModel.state.collectAsState()
-                IndexScreen(
-                    weatherState = weatherState,
-                    onRetryWeather = weatherViewModel::retry,
-                    onOpenAssistant = { startActivity(Intent(this, ChatListActivity::class.java)) },
-                )
+                // Debug builds: the dev API is on the local network (10.0.2.2); ask before any request.
+                LocalNetworkPermissionGate {
+                    LocationPermissionEffect(onResult = weatherViewModel::start)
+                    val weatherState by weatherViewModel.state.collectAsState()
+                    IndexScreen(
+                        weatherState = weatherState,
+                        onRetryWeather = weatherViewModel::retry,
+                        onOpenAssistant = { startActivity(Intent(this, ChatListActivity::class.java)) },
+                    )
+                }
             }
         }
     }
